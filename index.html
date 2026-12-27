@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ideas">
+<meta name="theme-color" content="#000000">
+<title>Idea Vault</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="setup" class="setup" hidden>
+  <img src="icons/icon-180.png" alt="" width="72" height="72">
+  <h1>Connect your idea vault</h1>
+  <p>The app reads and saves your ideas directly in your private GitHub repository. Your key stays on this device, behind a passcode you choose.</p>
+  <form id="setup-form">
+    <label for="repo">Vault repository</label>
+    <input id="repo" name="repo" placeholder="owner/repository" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" required>
+    <label for="token">GitHub key</label>
+    <input id="token" name="token" type="password" placeholder="github_pat_…" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" required aria-describedby="token-help">
+    <p id="token-help" class="help">Make a fine-grained token on GitHub for this one repository, with Contents set to “Read and write” and an expiry date.</p>
+    <p id="setup-error" class="error" role="alert" hidden></p>
+    <button class="primary glass tinted" type="submit">Connect vault</button>
+    <button type="button" id="setup-cancel" class="row-button center" hidden>Cancel</button>
+  </form>
+</main>
+
+<main id="lock" class="setup" hidden>
+  <img src="icons/icon-180.png" alt="" width="72" height="72">
+  <h1 id="lock-title">Unlock your ideas</h1>
+  <p id="lock-text"></p>
+  <form id="lock-form">
+    <label for="passcode">Passcode</label>
+    <input id="passcode" name="passcode" type="password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+    <div id="again-row"><label for="again">Passcode again</label><input id="again" name="again" type="password" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="new-password"><p class="help">At least 6 characters. Longer is stronger, and your iPhone can remember it for you.</p></div>
+    <p id="lock-error" class="error" role="alert" hidden></p>
+    <button id="lock-go" class="primary glass tinted" type="submit">Unlock</button>
+    <button type="button" id="forgot" class="row-button center">Forgot passcode?</button>
+  </form>
+</main>
+
+<div id="app" hidden>
+  <header class="top">
+    <div><h1>Ideas</h1><button id="sync" class="sync" type="button" aria-live="polite">Checking…</button></div>
+    <span id="category-button" class="round glass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M8 12.500h8M10.500 17h3"/></svg><select id="category" aria-label="Filter by category"></select></span>
+    <button id="open-settings" class="round glass" type="button" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h8.500m6 0H20M4 16h1.500m6 0H20"/><circle cx="15.500" cy="8" r="2.800"/><circle cx="8.500" cy="16" r="2.800"/></svg></button>
+  </header>
+  <div class="tabs-wrap"><div id="tabs" class="tabs glass" role="group" aria-label="Filter by status"></div></div>
+  <main id="list" class="list"></main>
+  <div class="dock"><div>
+    <label class="field glass"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L20 20"/></svg><input id="search" type="search" placeholder="Search" aria-label="Search ideas" enterkeyhint="search"></label>
+    <button id="open-add" class="round glass tinted" type="button" aria-label="Add an idea"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div></div>
+</div>
+
+<dialog id="detail" class="sheet" aria-labelledby="detail-title"></dialog>
+
+<dialog id="add" class="sheet" aria-labelledby="add-title">
+  <form id="add-form">
+    <div class="bar"><button type="button" class="round glass" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 6.500l11 11m0-11l-11 11"/></svg></button><h2 id="add-title">New idea</h2><button id="save" type="submit" class="round glass tinted" aria-label="Save idea"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 12.500l4.500 4.500 8.500-10"/></svg></button></div>
+    <div class="content">
+      <p id="add-error" class="error" role="alert" hidden></p>
+      <label for="text">Your idea</label>
+      <textarea id="text" rows="6" placeholder="Type it, or tap the microphone on the keyboard" required></textarea>
+      <label for="title">Title</label>
+      <input id="title" maxlength="90" placeholder="Made from your first words">
+      <fieldset><legend>Category</legend><div id="cats" class="cats"></div></fieldset>
+      <div id="due-row" hidden><label for="due">Date</label><input id="due" type="date"><p class="help">This saves the date in your vault. For an alert on your iPhone, ask Claude to set the reminder.</p></div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="status" class="mini glass" aria-labelledby="status-title"></dialog>
+
+<dialog id="settings" class="mini glass" aria-labelledby="settings-title">
+  <h2 id="settings-title">Settings</h2>
+  <fieldset><legend>Accent colour</legend><div id="accents" class="accents"></div></fieldset>
+  <p>Connected to <strong id="settings-repo"></strong></p>
+  <button type="button" id="lock-now" class="row-button">Lock now</button>
+  <button type="button" id="change-key" class="row-button">Use a new key</button>
+  <button type="button" id="disconnect" class="row-button danger">Disconnect this device</button>
+  <button type="button" class="row-button center" data-close>Done</button>
+</dialog>
+
+<div id="toast" class="toast glass" role="status" aria-live="polite"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
